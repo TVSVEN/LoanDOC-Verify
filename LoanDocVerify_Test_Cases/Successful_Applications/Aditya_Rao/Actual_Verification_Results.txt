@@ -1,6 +1,6 @@
 Applicant: Aditya Rao
-Application ID: f887b05b-2a03-4243-83e4-5af7c76136d6
-Invitation code: 8148340605F21C77
+Application ID: 0ddcd42f-f0b4-4b52-85dd-a862e09e6b74
+Invitation code: 60F27D0B139D715D
 Actual status: Verified
 Sandbox approval recommendation: Eligible for approval, subject to lending criteria
 Actual verification checks:
