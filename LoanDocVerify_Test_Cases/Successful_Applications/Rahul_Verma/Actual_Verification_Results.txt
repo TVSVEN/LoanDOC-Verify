@@ -1,6 +1,6 @@
 Applicant: Rahul Verma
-Application ID: 148d6cff-83c1-4a92-832f-daec5aa4c448
-Invitation code: A7170B88E76320B6
+Application ID: 938aac69-45b2-4750-bceb-09d960ef2733
+Invitation code: 2520E7AD0B7D9572
 Actual status: Verified
 Sandbox approval recommendation: Eligible for approval, subject to lending criteria
 Actual verification checks:

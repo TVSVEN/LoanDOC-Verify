@@ -1,6 +1,6 @@
 Applicant: Thejas
-Application ID: 914daf62-5c92-4856-962f-459eeb3017d4
-Invitation code: CD8A792A13927A66
+Application ID: 8f767304-10ec-4fa5-b48e-8a8b5dfe7ac9
+Invitation code: 966B4D77C815A4DE
 Actual status: Verified
 Sandbox approval recommendation: Eligible for approval, subject to lending criteria
 Actual verification checks:

@@ -1,6 +1,6 @@
 Applicant: Karthik Sharma
-Application ID: ff9251fa-6de7-492f-a390-2884119eb624
-Invitation code: C1EEABF6DFB36259
+Application ID: 19b2a753-502d-4767-8256-c570c9954f86
+Invitation code: 3DE10EEC7BAD2F20
 Actual status: Verified
 Sandbox approval recommendation: Eligible for approval, subject to lending criteria
 Actual verification checks:
