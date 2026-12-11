@@ -540,21 +540,48 @@ class Handler(BaseHTTPRequestHandler):
   if m:
    aid=m.group(1)
    if not application(aid,self.user['id']):self.send({'error':'Not found'},404);return
-   msg=BytesParser(policy=default).parsebytes(b'Content-Type: '+self.headers.get('Content-Type','').encode()+b'\r\nMIME-Version: 1.0\r\n\r\n'+self.body()); saved=[]
-   for part in msg.iter_parts():
-    if part.get_content_disposition()!='form-data' or not part.get_filename():continue
-    name=Path(part.get_filename()).name; raw=part.get_payload(decode=True) or b''
-    if len(raw)>10_000_000:self.send({'error':'Each file must be under 10 MB'},413);return
-    ext=Path(name).suffix.lower()
-    if ext not in {'.pdf','.png','.jpg','.jpeg','.txt','.csv'}:continue
-    digest=hashlib.sha256(raw).hexdigest(); typ=classify(name); f=extract(raw,name,typ); newname=uid()+ext; p=UPLOADS/newname; p.write_bytes(raw)
-    quality='Readable' if f['text_available'] else 'OCR needed'
-    with connect() as c:
-     duplicate=c.execute('select 1 from documents where application_id=? and file_hash=?',(aid,digest)).fetchone()
-     if duplicate: quality='Duplicate'
-     c.execute('insert into documents values(?,?,?,?,?,?,?,?,?,?,?)',(uid(),aid,name,typ,storage_path(p),digest,len(raw),quality,'Processed' if f['text_available'] else 'Needs OCR',json.dumps(f),now())); c.execute("update applications set status='Submitted' where id=?",(aid,)); c.execute('delete from checks where application_id=?',(aid,)); log(c,aid,'Document agent','Document received',f'{name}: classified as {typ}; {quality.lower()}.')
-    saved.append({'name':name,'type':typ,'quality':quality})
-   self.send({'uploaded':saved,'application':application(aid,self.user['id'])},201);return
+   content_type=self.headers.get('Content-Type','')
+   if not content_type.lower().startswith('multipart/form-data'):self.send({'error':'The upload request must contain multipart form data.'},400);return
+   try:
+    body=self.body()
+    msg=BytesParser(policy=default).parsebytes(b'Content-Type: '+content_type.encode()+b'\r\nMIME-Version: 1.0\r\n\r\n'+body)
+    parts=[part for part in msg.iter_parts() if part.get_content_disposition()=='form-data' and part.get_filename()]
+    if not parts:self.send({'error':'Choose at least one file to upload.'},400);return
+    pending=[]
+    for part in parts:
+     name=Path(part.get_filename()).name
+     raw=part.get_payload(decode=True) or b''
+     ext=Path(name).suffix.lower()
+     if ext not in {'.pdf','.png','.jpg','.jpeg','.txt','.csv'}:
+      self.send({'error':f'{name}: unsupported file type. Use PDF, JPG, PNG, TXT or CSV.'},415);return
+     if not raw:self.send({'error':f'{name}: the selected file is empty.'},400);return
+     if len(raw)>10_000_000:self.send({'error':f'{name}: file exceeds the 10 MB limit.'},413);return
+     pending.append((name,raw,ext))
+    saved=[]; created_paths=[]
+    try:
+     with connect() as c:
+      for name,raw,ext in pending:
+       digest=hashlib.sha256(raw).hexdigest(); typ=classify(name); extracted=extract(raw,name,typ)
+       duplicate=c.execute('select 1 from documents where application_id=? and file_hash=?',(aid,digest)).fetchone()
+       quality='Duplicate' if duplicate else ('Readable' if extracted['text_available'] else 'OCR needed')
+       newname=uid()+ext; p=UPLOADS/newname; p.write_bytes(raw); created_paths.append(p)
+       c.execute('insert into documents values(?,?,?,?,?,?,?,?,?,?,?)',(uid(),aid,name,typ,storage_path(p),digest,len(raw),quality,'Processed' if extracted['text_available'] else 'Needs OCR',json.dumps(extracted),now()))
+       c.execute("update applications set status='Submitted' where id=?",(aid,))
+       c.execute('delete from checks where application_id=?',(aid,))
+       log(c,aid,'Document agent','Document received',f'{name}: classified as {typ}; {quality.lower()}.')
+       saved.append({'name':name,'type':typ,'quality':quality})
+    except Exception:
+     for p in created_paths:
+      try:p.unlink(missing_ok=True)
+      except OSError:pass
+     raise
+    self.send({'uploaded':saved,'application':application(aid,self.user['id'])},201);return
+   except OSError:
+    self.send({'error':'The server could not store the uploaded file.'},500);return
+   except sqlite3.Error:
+    self.send({'error':'The server could not save the document metadata.'},500);return
+   except Exception:
+    self.send({'error':'The upload request could not be processed.'},400);return
   m=re.fullmatch(r'/api/applications/([^/]+)/verification/start',path)
   if m:
    if self.user['role']!='officer':self.send({'error':'Only a loan officer can start verification.'},403);return
