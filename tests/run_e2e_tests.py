@@ -403,6 +403,24 @@ def run() -> int:
                     second = applicant.ok("POST", "/api/applications", application_payload(profile))
                     if second["invitation_code"] == code:
                         raise AssertionError("Separate applications for the same applicant received the same code")
+                    second_upload = applicant.ok(
+                        "POST",
+                        f"/api/applications/{second['id']}/documents",
+                        files=[folder / "PAN.pdf"],
+                    )
+                    if second_upload["uploaded"][0]["quality"] != "Readable":
+                        raise AssertionError("Cross-application duplicate fixture was not readable")
+                    officer.ok(
+                        "POST",
+                        "/api/application-invites/accept",
+                        {"code": second["invitation_code"]},
+                    )
+                    second_verification = officer.ok("POST", f"/api/applications/{second['id']}/verification/start")
+                    duplicate_check = next(
+                        item for item in second_verification["checks"] if item["check_type"] == "Duplicate file check"
+                    )
+                    if duplicate_check["result"] != "Pass":
+                        raise AssertionError("Identical PDF in another application was incorrectly treated as a duplicate")
                     invitation_tests.append("Separate applications receive separate codes")
 
             stop_server(process)
