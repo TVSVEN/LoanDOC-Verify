@@ -202,20 +202,36 @@ Thejas PDF-only package:
 - The sandbox approval recommendation was `Eligible for approval, subject to lending criteria`.
 - The local database did not contain an existing account named Thejas, so no existing production record was modified.
 
-## 12A. Live deployed Thejas verification
+## 12A. Live deployed verification
 
-The live deployment at `https://loandocverify.onrender.com/` was tested with a temporary synthetic Thejas applicant and loan-officer account.
+The live deployment at `https://loandocverify.onrender.com/` was tested after the approved GitHub push and Render auto-deploy.
+
+All-pass Thejas test:
 
 - Seven PDF-only Thejas documents were uploaded.
-- The live deployment initially classified `Identity_Proof.pdf` as `Other`; it was manually corrected to `Aadhaar`.
-- All seven files were reported as readable.
-- Verification returned:
-  - 6 passed checks.
-  - 3 unable-to-verify checks: Employer consistency, Declared vs payslip income, and Payslip vs bank credits.
-  - 1 needs-attention check: Bank statement coverage, with 0 extracted salary-credit months.
-- This exactly reproduced the supplied screenshot.
+- All 10 checks returned `Pass`.
+- Application status: `Verified`.
+- Recommendation: `Eligible for approval, subject to lending criteria`.
+- Applicant and officer application responses returned the same status and recommendation.
 
-The live deployment is therefore running older extraction logic. The current workspace code extracts the same PDFs correctly and passes all applicable Thejas checks in the isolated test environment. No deployment was performed because deployment requires separate approval.
+Unresolved-evidence test:
+
+- Thejas PDFs were uploaded to an application with missing employer and declared-income evidence.
+- Employer consistency and Declared vs payslip income returned `Unable to verify`.
+- Duplicate file check returned `Pass`.
+- Application status: `Partially verified`.
+- Recommendation: `Manual review required`.
+- Applicant and officer responses agreed.
+
+Critical-discrepancy test:
+
+- Rohan Gupta PDFs were uploaded with the application profile.
+- Identity name match and Date of birth match returned `Needs attention`.
+- Application status: `Verification failed`.
+- Recommendation: `Rejection or escalation according to lending policy`.
+- Applicant and officer responses agreed.
+
+This confirms that the live deployment no longer produces a misleading `Verified`/approval outcome for unresolved checks.
 
 Individual unsuccessful findings:
 
@@ -330,7 +346,9 @@ docker compose up --build -d
 
 ## 11. Deployment instructions
 
-No deployment or GitHub push was performed.
+The approved GitHub push and Render auto-deploy were performed.
+
+The live deployment was verified using temporary synthetic applicant/officer accounts. The Render free-plan filesystem remains ephemeral, so a restart or redeploy can reset accounts, applications and uploads.
 
 Before updating a deployed website:
 
