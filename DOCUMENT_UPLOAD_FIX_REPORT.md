@@ -81,7 +81,9 @@ Result: 11 verification cases, 14 invitation checks, 4 parser checks and 7 decis
 - Local all-applicant verification suite passed.
 - Live valid application upload was confirmed.
 - Live nonexistent application ID reproduced the screenshot's `404 Not found`.
-- Live deployment will be retested after the approved push and Render redeploy.
+- Live valid seven-PDF upload returned 7 readable documents.
+- Live unsupported, empty, oversized and no-file requests returned 415, 400, 413 and 400 respectively.
+- Live deployment is running the latest upload frontend code.
 
 ## Deployment limitation
 
@@ -94,3 +96,7 @@ The Render free-plan configuration uses temporary filesystem storage. It cannot 
 - `frontend/app.js`
 - `tests/test_uploads.py`
 - `DOCUMENT_UPLOAD_FIX_REPORT.md`
+
+## Live deployment status
+
+The approved GitHub push and Render auto-deploy were performed. The live health endpoint returned `{"status":"ok"}` and the live frontend asset contained the new upload error handling.
