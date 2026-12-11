@@ -1,0 +1,19 @@
+Full name: Rahul Verma
+Date of birth: 1995-04-27
+Gender: Male
+Email address: rahul.verma@example.test
+Mobile number: +91 90000 11003
+Residential address: 7 Green Park, Jaipur 302001
+Employment type: Salaried
+Employer name: Cedar Labs India
+Designation: Software Engineer
+Employment joining date: 2022-02-07
+Monthly gross salary: 78000
+Monthly net salary: 68000
+Declared monthly income: 68000
+Annual income: 816000
+Requested loan amount: 600000
+Loan tenure (months): 36
+Loan purpose: Medical expenses
+PAN identifier: RAHUV9012K
+Identity proof identifier: XXXX XXXX 1103

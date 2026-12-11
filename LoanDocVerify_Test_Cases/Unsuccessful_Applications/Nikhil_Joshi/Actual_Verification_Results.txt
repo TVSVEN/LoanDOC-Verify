@@ -1,0 +1,16 @@
+Applicant: Nikhil Joshi
+Application ID: c2ade1b6-1141-4c24-91a8-e6f41f986c92
+Invitation code: 766F16DF26AECC42
+Actual status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Needs attention
+- Duplicate file check: Needs attention
+- Document readability: Pass

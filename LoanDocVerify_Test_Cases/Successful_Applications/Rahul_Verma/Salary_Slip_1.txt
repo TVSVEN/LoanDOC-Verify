@@ -1,0 +1,7 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Salary Slip Test Document
+Employee Name: Rahul Verma
+Employer Name: Cedar Labs India
+Salary Month: January 2026
+Gross Salary: INR 78,000
+Net Salary: INR 68,000

@@ -1,0 +1,16 @@
+Applicant: Rahul Verma
+Application ID: 1de5e8e0-7f80-4572-a276-e4c517ed38db
+Invitation code: 2818EE06CE2BA2C4
+Actual status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

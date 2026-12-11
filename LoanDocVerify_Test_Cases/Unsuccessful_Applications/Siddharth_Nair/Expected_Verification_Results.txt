@@ -1,0 +1,3 @@
+Expected status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Declared vs payslip income: Needs attention

@@ -1,0 +1,19 @@
+Full name: Aditya Rao
+Date of birth: 1989-09-19
+Gender: Male
+Email address: aditya.rao@example.test
+Mobile number: +91 90000 11004
+Residential address: 31 River Side, Hyderabad 500001
+Employment type: Salaried
+Employer name: Orion Retail Solutions
+Designation: Regional Sales Lead
+Employment joining date: 2018-06-11
+Monthly gross salary: 145000
+Monthly net salary: 124000
+Declared monthly income: 124000
+Annual income: 1488000
+Requested loan amount: 1500000
+Loan tenure (months): 60
+Loan purpose: Vehicle purchase
+PAN identifier: ADITY3456R
+Identity proof identifier: XXXX XXXX 1104

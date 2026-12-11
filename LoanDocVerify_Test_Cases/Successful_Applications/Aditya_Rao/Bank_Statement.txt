@@ -1,0 +1,11 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Bank Statement Test Document
+Account Holder Name: Aditya Rao
+Bank Name: Synthetic Example Bank
+Statement Period: 01 January 2026 to 30 June 2026
+Salary Credit January 2026: INR 124,000
+Salary Credit February 2026: INR 124,000
+Salary Credit March 2026: INR 124,000
+Salary Credit April 2026: INR 124,000
+Salary Credit May 2026: INR 124,000
+Salary Credit June 2026: INR 124,000

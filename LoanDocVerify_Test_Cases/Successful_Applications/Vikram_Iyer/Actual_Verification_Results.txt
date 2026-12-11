@@ -1,0 +1,16 @@
+Applicant: Vikram Iyer
+Application ID: a9a21ffa-950e-49a0-b090-2e75b83e4997
+Invitation code: BF9016C8F948B460
+Actual status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

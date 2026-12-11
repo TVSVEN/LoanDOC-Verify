@@ -1,0 +1,19 @@
+Full name: Arjun Mehta
+Date of birth: 1990-11-03
+Gender: Male
+Email address: arjun.mehta@example.test
+Mobile number: +91 90000 11002
+Residential address: 22 Orchid Avenue, Pune 411001
+Employment type: Salaried
+Employer name: BluePeak Technologies
+Designation: Product Manager
+Employment joining date: 2019-08-19
+Monthly gross salary: 120000
+Monthly net salary: 103000
+Declared monthly income: 103000
+Annual income: 1236000
+Requested loan amount: 1200000
+Loan tenure (months): 60
+Loan purpose: Higher education
+PAN identifier: ARJUM5678P
+Identity proof identifier: XXXX XXXX 1102

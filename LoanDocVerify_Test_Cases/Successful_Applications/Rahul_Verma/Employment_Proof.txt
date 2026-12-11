@@ -1,0 +1,8 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Employment Proof Test Document
+Employee Name: Rahul Verma
+Employer Name: Cedar Labs India
+Employment Type: Salaried
+Designation: Software Engineer
+Joining Date: 07-Feb-2022
+Employment Status: Active

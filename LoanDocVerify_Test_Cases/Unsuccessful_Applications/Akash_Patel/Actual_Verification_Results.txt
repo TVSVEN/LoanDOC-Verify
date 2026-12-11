@@ -1,0 +1,16 @@
+Applicant: Akash Patel
+Application ID: 1237c23d-d6ac-44f8-90f9-5a3eced54339
+Invitation code: EAE96116AC074CFD
+Actual status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Needs attention
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

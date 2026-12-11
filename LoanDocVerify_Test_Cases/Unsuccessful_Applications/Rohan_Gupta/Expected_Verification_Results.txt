@@ -1,0 +1,4 @@
+Expected status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Identity name match: Needs attention
+Date of birth match: Needs attention

@@ -1,0 +1,16 @@
+Applicant: Rohan Gupta
+Application ID: ea4e23f4-f1e8-4ace-8904-0294d723d52f
+Invitation code: 89CA7A7AC455787B
+Actual status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Needs attention
+- Date of birth match: Needs attention
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

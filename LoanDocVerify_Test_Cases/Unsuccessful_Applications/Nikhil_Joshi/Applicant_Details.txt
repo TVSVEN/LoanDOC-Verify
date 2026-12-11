@@ -1,0 +1,19 @@
+Full name: Nikhil Joshi
+Date of birth: 1988-10-30
+Gender: Male
+Email address: nikhil.joshi@example.test
+Mobile number: +91 90000 12005
+Residential address: 10 Garden Lane, Delhi 110001
+Employment type: Salaried
+Employer name: Pioneer Manufacturing
+Designation: Plant Supervisor
+Employment joining date: 2015-04-20
+Monthly gross salary: 100000
+Monthly net salary: 86000
+Declared monthly income: 86000
+Annual income: 1032000
+Requested loan amount: 950000
+Loan tenure (months): 48
+Loan purpose: Family support
+PAN identifier: NIKHJ8901C
+Identity proof identifier: XXXX XXXX 1205

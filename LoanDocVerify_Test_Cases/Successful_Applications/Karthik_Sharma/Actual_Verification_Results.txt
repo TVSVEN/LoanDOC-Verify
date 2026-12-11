@@ -1,0 +1,16 @@
+Applicant: Karthik Sharma
+Application ID: 02d88600-ae7f-41ff-bf29-51e316309bf0
+Invitation code: B5FDB0E41A06D1EB
+Actual status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

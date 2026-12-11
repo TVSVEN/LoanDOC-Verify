@@ -1,0 +1,19 @@
+Full name: Varun Reddy
+Date of birth: 1991-07-09
+Gender: Male
+Email address: varun.reddy@example.test
+Mobile number: +91 90000 12004
+Residential address: 28 Hill View Colony, Hyderabad 500002
+Employment type: Salaried
+Employer name: BluePeak Technologies
+Designation: Engineering Lead
+Employment joining date: 2016-09-01
+Monthly gross salary: 130000
+Monthly net salary: 112000
+Declared monthly income: 112000
+Annual income: 1344000
+Requested loan amount: 1300000
+Loan tenure (months): 60
+Loan purpose: Home renovation
+PAN identifier: VARUR4567M
+Identity proof identifier: XXXX XXXX 1204

@@ -1,0 +1,19 @@
+Full name: Rohan Gupta
+Date of birth: 1992-02-02
+Gender: Male
+Email address: rohan.gupta@example.test
+Mobile number: +91 90000 12001
+Residential address: 18 Central Road, Lucknow 226001
+Employment type: Salaried
+Employer name: Sunrise Foods
+Designation: Operations Executive
+Employment joining date: 2021-01-18
+Monthly gross salary: 85000
+Monthly net salary: 73000
+Declared monthly income: 73000
+Annual income: 876000
+Requested loan amount: 650000
+Loan tenure (months): 36
+Loan purpose: Business expansion
+PAN identifier: ROHAG2345N
+Identity proof identifier: XXXX XXXX 1201

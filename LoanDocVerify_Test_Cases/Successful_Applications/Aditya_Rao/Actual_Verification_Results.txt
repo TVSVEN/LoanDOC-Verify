@@ -1,0 +1,16 @@
+Applicant: Aditya Rao
+Application ID: f887b05b-2a03-4243-83e4-5af7c76136d6
+Invitation code: 8148340605F21C77
+Actual status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

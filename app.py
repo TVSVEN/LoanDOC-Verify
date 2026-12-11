@@ -1,5 +1,5 @@
 from __future__ import annotations
-import hashlib, hmac, json, mimetypes, os, re, secrets, sqlite3, uuid, webbrowser
+import csv, hashlib, hmac, io, json, mimetypes, os, re, secrets, sqlite3, uuid, webbrowser
 from datetime import datetime, timedelta, timezone
 from email.parser import BytesParser
 from email.policy import default
@@ -30,10 +30,40 @@ def stored_file(value):
  return p if p.is_absolute() else ROOT/p
 def connect():
  c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; c.execute('PRAGMA foreign_keys=ON'); return c
+def ensure_invitation(c,aid,user_id):
+ row=c.execute('select code,code_hash,expires_at,accepted_at from application_invites where application_id=?',(aid,)).fetchone()
+ if row and row['code'] and token_hash(row['code'])==row['code_hash']:return dict(row)
+ for _ in range(8):
+  code=secrets.token_hex(8).upper(); stamp=now(); expires=(datetime.now(timezone.utc)+timedelta(hours=24)).isoformat(timespec='seconds')
+  try:
+   if row:
+    cursor=c.execute('update application_invites set code=?,code_hash=?,applicant_user_id=?,expires_at=?,accepted_by=NULL,accepted_at=NULL,created_at=? where application_id=?',(code,token_hash(code),user_id,expires,stamp,aid))
+   else:
+    cursor=c.execute('insert or ignore into application_invites(code_hash,code,application_id,applicant_user_id,expires_at,accepted_by,accepted_at,created_at) values(?,?,?,?,?,?,?,?)',(token_hash(code),code,aid,user_id,expires,None,None,stamp))
+   if cursor.rowcount:
+    updated=c.execute('select code,code_hash,expires_at,accepted_at from application_invites where application_id=?',(aid,)).fetchone()
+    if updated and updated['code'] and token_hash(updated['code'])==updated['code_hash']:return dict(updated)
+   row=c.execute('select code,code_hash,expires_at,accepted_at from application_invites where application_id=?',(aid,)).fetchone()
+   if row and row['code'] and token_hash(row['code'])==row['code_hash']:return dict(row)
+  except sqlite3.IntegrityError:
+   row=c.execute('select code,code_hash,expires_at,accepted_at from application_invites where application_id=?',(aid,)).fetchone()
+   if row and row['code'] and token_hash(row['code'])==row['code_hash']:return dict(row)
+ raise RuntimeError('Could not create a unique invitation code.')
 def init_db():
  rahul_evidence_added=False
  with connect() as c:
+  invite_exists=c.execute("select 1 from sqlite_master where type='table' and name='application_invites'").fetchone()
+  if invite_exists:
+   invite_cols={r['name'] for r in c.execute('pragma table_info(application_invites)')}
+   if 'code' not in invite_cols:c.execute('alter table application_invites add column code TEXT')
+   c.execute('delete from application_invites where rowid not in (select max(rowid) from application_invites group by application_id)')
+   c.execute('create unique index if not exists idx_application_invites_application on application_invites(application_id)')
   c.executescript((ROOT/'database/schema.sql').read_text(encoding='utf-8'))
+  invite_cols={r['name'] for r in c.execute('pragma table_info(application_invites)')}
+  if 'code' not in invite_cols:c.execute('alter table application_invites add column code TEXT')
+  c.execute('delete from application_invites where rowid not in (select max(rowid) from application_invites group by application_id)')
+  c.execute('create unique index if not exists idx_application_invites_application on application_invites(application_id)')
+  c.execute('create unique index if not exists idx_application_invites_code on application_invites(code) where code is not null')
   cols={r['name'] for r in c.execute('pragma table_info(applications)')}
   if 'owner_user_id' not in cols:c.execute("alter table applications add column owner_user_id TEXT NOT NULL DEFAULT 'demo'")
   user_cols={r['name'] for r in c.execute('pragma table_info(users)')}
@@ -75,15 +105,85 @@ def log(c,aid,agent,action,detail,status='Complete'): c.execute('insert into eve
 def norm(s): return re.sub(r'[^a-z0-9]','',str(s or '').lower())
 def norm_date(value):
  if not value:return None
- for fmt in ('%Y-%m-%d','%d/%m/%Y','%d-%m-%Y','%d/%m/%y'):
-  try:return datetime.strptime(str(value).strip(),fmt).date().isoformat()
-  except ValueError:pass
+ clean=re.sub(r'(\d)(st|nd|rd|th)\b',r'\1',str(value).strip(),flags=re.I)
+ for candidate in (str(value).strip(),clean):
+  for fmt in ('%Y-%m-%d','%d/%m/%Y','%d-%m-%Y','%d/%m/%y','%d %b %Y','%d %B %Y','%b %d %Y','%B %d %Y','%d-%b-%Y','%d-%B-%Y','%b %Y','%B %Y'):
+   try:return datetime.strptime(candidate,fmt).date().isoformat()
+   except ValueError:pass
  return None
+def normalize_name(value):
+ return re.sub(r'\s+',' ',re.sub(r'[^a-z0-9 ]',' ',str(value or '').lower())).strip()
+def names_match(left,right):
+ a=normalize_name(left).split(); b=normalize_name(right).split()
+ if not a or not b:return False
+ if ' '.join(a)==' '.join(b):return True
+ if a[-1]==b[-1] and (a[0]==b[0] or (len(a[0])==1 and b[0].startswith(a[0])) or (len(b[0])==1 and a[0].startswith(b[0]))):
+  if len(a)==1 or len(b)==1:return True
+  return all(x==y or (len(x)==1 and y.startswith(x)) or (len(y)==1 and x.startswith(y)) for x,y in zip(a[1:-1],b[1:-1]))
+ return False
+def entity_names_match(left,right):
+ def clean(value):
+  s=normalize_name(value)
+  return re.sub(r'\b(pvt|private|limited|ltd|llc|inc|incorporated|india|indian)\b',' ',s).strip()
+ a=clean(left); b=clean(right)
+ return bool(a and b and (a==b or a in b or b in a))
 def classify(name,text=''):
- s=(name+' '+text[:1000]).lower()
- for key,typ in [('pan','PAN'),('aadhaar','Aadhaar'),('aadhar','Aadhaar'),('salary','Salary Slip'),('payslip','Salary Slip'),('pay slip','Salary Slip'),('bank','Bank Statement'),('statement','Bank Statement'),('employment','Employment Proof'),('offer letter','Employment Proof')]:
+ s=re.sub(r'[_-]+',' ',(name+' '+text[:1000]).lower())
+ for key,typ in [('pan','PAN'),('aadhaar','Aadhaar'),('aadhar','Aadhaar'),('identity proof','Aadhaar'),('salary','Salary Slip'),('payslip','Salary Slip'),('pay slip','Salary Slip'),('bank','Bank Statement'),('statement','Bank Statement'),('employment','Employment Proof'),('offer letter','Employment Proof')]:
   if key in s:return typ
  return 'Other'
+def csv_to_text(raw):
+ decoded=raw.decode('utf-8-sig','ignore')
+ try:
+  rows=list(csv.reader(io.StringIO(decoded)))
+ except Exception:return decoded
+ if not rows:return decoded
+ lines=[]
+ first=[re.sub(r'[^a-z]','',x.lower()) for x in rows[0]]
+ if len(rows)>=2 and len(rows[0])==2 and first[0] in {'field','label','key','attribute'} and first[1] in {'value','details','data'}:
+  for row in rows[1:]:
+   if len(row)>=2:lines.append(f'{row[0].strip()}: {",".join(row[1:]).strip()}')
+ elif len(rows)>=2 and len(rows[0])==len(rows[1]):
+  headers=[x.strip() for x in rows[0]]
+  for row in rows[1:]:
+   lines.extend(f'{header}: {value.strip()}' for header,value in zip(headers,row) if value.strip())
+ else:
+  lines.extend(' | '.join(x.strip() for x in row if x.strip()) for row in rows)
+ return '\n'.join(lines)
+def extract_field(text,labels):
+ pattern=r'(?im)^\s*(?:'+labels+r')\s*(?:[:=\-/|]\s*|\t+|\s{2,})?(.*?)\s*$'
+ match=re.search(pattern,text)
+ return match.group(1).strip() if match else None
+def extract_amount(value):
+ if value is None:return None
+ clean=str(value).strip()
+ clean=re.sub(r'(?i)(?:rs\.?|inr|rupees?)','',clean)
+ clean=clean.replace('₹','').replace(',','').replace('/-','').strip()
+ match=re.search(r'-?\d+(?:\.\d+)?',clean)
+ if not match:return None
+ try:return float(match.group(0))
+ except ValueError:return None
+def month_key(value):
+ if not value:return None
+ clean=str(value).strip()
+ match=re.search(r'(?i)(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[^\d]*(20\d{2})',clean)
+ if match:
+  month=datetime.strptime(match.group(1)[:3].title(),'%b').month
+  return f'{int(match.group(2)):04d}-{month:02d}'
+ match=re.search(r'(20\d{2})[-/](0?[1-9]|1[0-2])',clean)
+ if match:return f'{int(match.group(1)):04d}-{int(match.group(2)):02d}'
+ match=re.search(r'(0?[1-9]|1[0-2])[-/](20\d{2})',clean)
+ if match:return f'{int(match.group(2)):04d}-{int(match.group(1)):02d}'
+ return None
+def statement_dates(value):
+ if not value:return (None,None,None)
+ parts=re.split(r'\s+(?:to|through|until)\s+|\s+-\s+',str(value),flags=re.I)
+ if len(parts)<2:return (None,None,None)
+ start=norm_date(parts[0].strip()); end=norm_date(parts[1].strip())
+ if not start or not end:return (None,None,None)
+ sy,sm=map(int,start.split('-')[:2]); ey,em=map(int,end.split('-')[:2])
+ count=(ey-sy)*12+(em-sm)+1
+ return (start,end,count if count>0 else None)
 def extract(raw,name,typ=None):
  typ=typ or classify(name); text=''
  if name.lower().endswith('.pdf') and PdfReader:
@@ -91,25 +191,81 @@ def extract(raw,name,typ=None):
    from io import BytesIO
    text='\n'.join(p.extract_text() or '' for p in PdfReader(BytesIO(raw)).pages)
   except Exception: text=''
- elif name.lower().endswith(('.txt','.csv')): text=raw.decode('utf-8','ignore')
- def get(pattern):
-  m=re.search(pattern,text,re.I|re.M); return m.group(1).strip() if m else None
- f={'document_type':typ,'text_available':bool(text),'source':'PDF text' if name.lower().endswith('.pdf') else ('text file' if text else 'OCR unavailable for images')}
- f['name']=get(r'(?:name|employee|account holder)\s*[:\-]\s*([^\n]+)')
- f['dob']=get(r'(?:dob|date of birth)\s*[:\-]\s*([^\n]+)')
- f['pan']=get(r'\b([A-Z]{5}[0-9]{4}[A-Z])\b')
- f['employer']=get(r'(?:employer|company)\s*[:\-]\s*([^\n]+)')
- f['net_salary']=number(get(r'(?:net salary|take.?home|net pay)\s*[:₹ ]+([\d,]+(?:\.\d+)?)'))
- f['gross_salary']=number(get(r'(?:gross salary|gross pay)\s*[:₹ ]+([\d,]+(?:\.\d+)?)'))
- f['account_holder']=get(r'account holder\s*[:\-]\s*([^\n]+)')
- credits=re.findall(r'(?:salary credit|salary)\s+([A-Za-z]+\s+20\d\d)\s*[:₹ ]+([\d,]+(?:\.\d+)?)',text,re.I)
- f['salary_credits']=[{'month':m,'amount':number(v)} for m,v in credits]
- period=get(r'(?:statement period|period)\s*[:\-]\s*([^\n]+)'); f['statement_period']=period
+ elif name.lower().endswith('.csv'): text=csv_to_text(raw)
+ elif name.lower().endswith('.txt'): text=raw.decode('utf-8-sig','ignore')
+ f={'document_type':typ,'text_available':bool(text.strip()),'source':'PDF text' if name.lower().endswith('.pdf') else ('CSV text' if name.lower().endswith('.csv') else ('text file' if text else 'OCR unavailable for images'))}
+ f['name']=extract_field(text,r'full name|employee name|account holder name|applicant name|name|employee|account holder')
+ f['dob']=extract_field(text,r'date of birth|birth date|date born|dob')
+ pan=re.search(r'\b([A-Z]{5}[0-9]{4}[A-Z])\b',text,re.I)
+ f['pan']=pan.group(1).upper() if pan else None
+ f['employer']=extract_field(text,r'employer name|employer|company name|company|organisation|organization|employed by')
+ f['net_salary']=extract_amount(extract_field(text,r'monthly net salary|net salary|take.?home|net pay|net earnings|salary credited'))
+ f['gross_salary']=extract_amount(extract_field(text,r'monthly gross salary|gross salary|gross pay|gross earnings|total earnings'))
+ f['account_holder']=extract_field(text,r'account holder name|account holder|holder name|account name')
+ credits=[]
+ for line in text.splitlines():
+  if re.search(r'(?:salary|pay)\s*(?:credit|credited|deposit)|(?:credit|credited|deposit).*?(?:salary|pay)',line,re.I):
+   month=month_key(line)
+   amount_match=re.findall(r'(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.\d+)?)',line,re.I)
+   if month and amount_match:
+    amount=extract_amount(max(amount_match,key=lambda value:extract_amount(value) or 0))
+    if amount is not None:credits.append({'month':month,'amount':amount})
+ f['salary_credits']=credits
+ f['statement_period']=extract_field(text,r'statement period|statement dates|coverage period|period')
+ f['statement_start'],f['statement_end'],f['statement_month_count']=statement_dates(f['statement_period'])
  f['pan_format_valid']=bool(f['pan'] and re.fullmatch(r'[A-Z]{5}[0-9]{4}[A-Z]',f['pan'])) if typ=='PAN' else None
+ f['extraction_error']=None if text.strip() else ('No machine-readable text was found in the PDF.' if name.lower().endswith('.pdf') else 'No readable text was found in the uploaded file.')
  return f
 def number(x):
  try:return float(str(x).replace(',','')) if x is not None else None
  except:return None
+CRITICAL_DISCREPANCY_CHECKS={
+ 'PAN format','Identity name match','Date of birth match','Employer consistency',
+ 'Declared vs payslip income','Payslip vs bank credits','Duplicate file check'
+}
+DECISION_RECOMMENDATIONS={
+ 'Verified':'Eligible for approval, subject to lending criteria',
+ 'Partially verified':'Manual review required',
+ 'Incomplete':'Additional documents required',
+ 'Verification failed':'Rejection or escalation according to lending policy',
+ 'Needs clarification':'Manual review required',
+ 'Pending':'Decision pending'
+}
+def missing_required_documents(checks):
+ required_check=next((x for x in checks if x.get('check_type')=='Required documents'),None)
+ if not required_check:return []
+ evidence=required_check.get('evidence')
+ if evidence is None:
+  try:evidence=json.loads(required_check.get('evidence_json','{}'))
+  except (TypeError,json.JSONDecodeError):evidence={}
+ required=evidence.get('required',{}) if isinstance(evidence,dict) else {}
+ uploaded=evidence.get('uploaded',{}) if isinstance(evidence,dict) else {}
+ return [typ for typ,count in required.items() if uploaded.get(typ,0)<count]
+def verification_decision(checks,missing=None,application_status=''):
+ if missing is None:missing=missing_required_documents(checks)
+ if missing:return {'status':'Incomplete','recommendation':DECISION_RECOMMENDATIONS['Incomplete']}
+ if not checks:
+  status='Pending' if application_status in ('','Submitted','Processing','Verified','Partially verified','Verification failed') else application_status
+  if status not in DECISION_RECOMMENDATIONS:status='Pending'
+  return {'status':status,'recommendation':DECISION_RECOMMENDATIONS[status]}
+ results={x.get('check_type'):x.get('result') for x in checks}
+ if any(results.get(k)=='Needs attention' for k in CRITICAL_DISCREPANCY_CHECKS):
+  return {'status':'Verification failed','recommendation':DECISION_RECOMMENDATIONS['Verification failed']}
+ if any(x.get('result')=='Unable to verify' for x in checks):
+  return {'status':'Partially verified','recommendation':DECISION_RECOMMENDATIONS['Partially verified']}
+ if any(x.get('result')=='Needs attention' for x in checks):
+  return {'status':'Needs clarification','recommendation':DECISION_RECOMMENDATIONS['Needs clarification']}
+ if checks and all(x.get('result')=='Pass' for x in checks):
+  return {'status':'Verified','recommendation':DECISION_RECOMMENDATIONS['Verified']}
+ return {'status':'Pending','recommendation':DECISION_RECOMMENDATIONS['Pending']}
+def reconcile_application_decision(c,aid):
+ app=c.execute('select status from applications where id=?',(aid,)).fetchone()
+ if not app:return None
+ checks=[dict(x) for x in c.execute('select check_type,result,evidence_json from checks where application_id=?',(aid,))]
+ decision=verification_decision(checks,application_status=app['status'])
+ if app['status']!=decision['status']:
+  c.execute('update applications set status=? where id=?',(decision['status'],aid))
+ return decision
 def verify(aid):
  with connect() as c:
   app=c.execute('select * from applications where id=?',(aid,)).fetchone()
@@ -129,47 +285,52 @@ def verify(aid):
   for typ,n in required.items():
    if counts.get(typ,0)<n: missing.append(typ)
   add('Required documents','Needs attention' if missing else 'Pass',('Missing or short: '+', '.join(missing)+'.' if missing else 'All configured personal-loan document categories are present.'),{'required':required,'uploaded':counts,'sources':[{'document_id':d['id'],'file_name':d['file_name'],'document_type':d['document_type']} for d,f in fields]},.99)
-  pan=[f for d,f in fields if d['document_type']=='PAN' and f.get('pan')]
+  pan=[(d,f) for d,f in fields if d['document_type']=='PAN']
   if pan:
-   good=pan[0]['pan_format_valid']; dpan=next(d for d,f in fields if f is pan[0]); add('PAN format','Pass' if good else 'Needs attention','Extracted PAN matches the expected 10-character structure.' if good else 'Extracted PAN does not match expected structure.',{'document_id':dpan['id'],'document':dpan['file_name'],'field':'PAN','value':pan[0]['pan']},.98)
+   dpan,pan_data=pan[0]; good=pan_data.get('pan_format_valid')
+   add('PAN format','Pass' if good else ('Needs attention' if pan_data.get('pan') else 'Unable to verify'),'Extracted PAN matches the expected 10-character structure.' if good else ('Extracted PAN does not match expected structure.' if pan_data.get('pan') else 'A readable PAN value was not extracted from the PAN document.'),{'document_id':dpan['id'],'document':dpan['file_name'],'field':'PAN','value':pan_data.get('pan')},.98 if good else (.2 if not pan_data.get('pan') else .98))
   names=[{'document_id':d['id'],'document':d['file_name'],'field':'name','value':f['name']} for d,f in fields if f.get('name')]
-  mismatches=[x for x in names if norm(x['value']) not in norm(app['applicant_name']) and norm(app['applicant_name']) not in norm(x['value'])]
-  add('Identity name match','Needs attention' if mismatches else ('Pass' if names else 'Unable to verify'),'Names were compared across the application and readable documents.' if names else 'No readable name fields were extracted.',{'application':{'field':'applicant_name','value':app['applicant_name']},'sources':names,'mismatches':mismatches},.88 if names else .2)
+  mismatches=[x for x in names if not names_match(x['value'],app['applicant_name'])]
+  add('Identity name match','Needs attention' if mismatches else ('Pass' if names else 'Unable to verify'),'Names were compared across the application and readable documents.' if names else 'No readable applicant name fields were extracted from PAN, identity, or other submitted documents.',{'application':{'field':'applicant_name','value':app['applicant_name']},'sources':names,'mismatches':mismatches},.88 if names else .2)
   dobs=[{'document_id':d['id'],'document':d['file_name'],'field':'dob','value':f['dob']} for d,f in fields if f.get('dob')]
-  dob_mismatches=[x for x in dobs if norm_date(x['value']) and norm_date(app['dob']) and norm_date(x['value'])!=norm_date(app['dob'])]
-  add('Date of birth match','Needs attention' if dob_mismatches else ('Pass' if dobs and norm_date(app['dob']) else 'Unable to verify'),'Readable dates of birth were normalized and compared to the application.' if dobs and norm_date(app['dob']) else 'A readable date of birth was not available from both sources.',{'application':{'field':'dob','value':app['dob']},'sources':dobs,'mismatches':dob_mismatches},.9 if dobs and norm_date(app['dob']) else .2)
+  app_dob=norm_date(app['dob'])
+  dob_mismatches=[x for x in dobs if norm_date(x['value']) and app_dob and norm_date(x['value'])!=app_dob]
+  dob_unreadable=[x for x in dobs if not norm_date(x['value'])]
+  add('Date of birth match','Needs attention' if dob_mismatches else ('Unable to verify' if not dobs or not app_dob or dob_unreadable else 'Pass'),'Readable dates of birth were normalized and compared to the application.' if dobs and app_dob and not dob_unreadable else ('The application date of birth is missing or unreadable.' if not app_dob else 'A readable date of birth was not available from the identity document.' if not dobs else 'One or more extracted dates of birth were unreadable.'),{'application':{'field':'dob','value':app['dob']},'sources':dobs,'mismatches':dob_mismatches,'unreadable':dob_unreadable},.9 if dobs and app_dob and not dob_unreadable else .2)
   employers=[{'document_id':d['id'],'document':d['file_name'],'field':'employer','value':f['employer']} for d,f in fields if f.get('employer')]
-  employer_mismatches=[x for x in employers if app['employer'] and norm(x['value']) not in norm(app['employer']) and norm(app['employer']) not in norm(x['value'])]
-  add('Employer consistency','Needs attention' if employer_mismatches else ('Pass' if employers and app['employer'] else 'Unable to verify'),'Employer names were compared with the application where both were readable.' if employers and app['employer'] else 'An employer name was not available from both sources.',{'application':{'field':'employer','value':app['employer']},'sources':employers,'mismatches':employer_mismatches},.84 if employers and app['employer'] else .2)
+  employer_mismatches=[x for x in employers if app['employer'] and not entity_names_match(x['value'],app['employer'])]
+  add('Employer consistency','Needs attention' if employer_mismatches else ('Pass' if employers and app['employer'] else 'Unable to verify'),'Employer names were compared with the application where both were readable.' if employers and app['employer'] else 'A readable employer name was not available from the application or employment/salary documents.',{'application':{'field':'employer','value':app['employer']},'sources':employers,'mismatches':employer_mismatches},.84 if employers and app['employer'] else .2)
   salaries=[(d,f) for d,f in fields if d['document_type']=='Salary Slip' and f.get('net_salary') is not None]
   avg=sum(f['net_salary'] for d,f in salaries)/len(salaries) if salaries else None
   delta=abs(avg-app['declared_income'])/app['declared_income'] if avg and app['declared_income'] else None
-  add('Declared vs payslip income','Needs attention' if delta is not None and delta>.1 else ('Pass' if avg else 'Unable to verify'),(f"Payslip net average is ₹{avg:,.0f} vs declared ₹{app['declared_income']:,.0f} ({delta:.0%} difference)." if avg and delta is not None else 'No readable net salary values were extracted.'),{'payslips':[{'document_id':d['id'],'document':d['file_name'],'field':'net_salary','value':f['net_salary']} for d,f in salaries],'average_net_salary':avg,'declared_income':app['declared_income'],'threshold':.1},.9 if avg else .2)
+  add('Declared vs payslip income','Needs attention' if delta is not None and delta>.1 else ('Pass' if avg and app['declared_income'] else 'Unable to verify'),(f"Payslip net average is ₹{avg:,.0f} vs declared ₹{app['declared_income']:,.0f} ({delta:.0%} difference)." if avg and delta is not None else 'No readable net salary values were extracted from the salary slips, or the application declared income is missing.'),{'payslips':[{'document_id':d['id'],'document':d['file_name'],'field':'net_salary','value':f['net_salary']} for d,f in salaries],'average_net_salary':avg,'declared_income':app['declared_income'],'threshold':.1},.9 if avg and app['declared_income'] else .2)
   credits=[(d,x) for d,f in fields for x in f.get('salary_credits',[])]
   avgcredit=sum(x['amount'] for d,x in credits)/len(credits) if credits else None
   gap=abs(avgcredit-avg)/avg if avg and avgcredit else None
-  add('Payslip vs bank credits','Needs attention' if gap is not None and gap>.1 else ('Pass' if avgcredit else 'Unable to verify'),(f"Average identified bank salary credit is ₹{avgcredit:,.0f} compared with payslip net average ₹{avg:,.0f}. Possible explanations include deductions, split pay or incomplete coverage." if avgcredit and avg else 'Salary credits could not be compared from extracted evidence.'),{'credits':[{'document_id':d['id'],'document':d['file_name'],'field':'salary_credit','month':x['month'],'value':x['amount']} for d,x in credits],'payslip_sources':[{'document_id':d['id'],'document':d['file_name'],'field':'net_salary','value':f['net_salary']} for d,f in salaries],'average_credit':avgcredit,'average_net_salary':avg},.82 if credits else .2)
-  periods=[{'document_id':d['id'],'document':d['file_name'],'period':f.get('statement_period')} for d,f in fields if f.get('statement_period')]
-  observed=sorted(set(x['month'] for d,x in credits)); coverage_issue=bool(periods and len(observed)<6)
-  add('Bank statement coverage','Needs attention' if coverage_issue else ('Pass' if periods else 'Unable to verify'),('Statement evidence shows '+str(len(observed))+' salary-credit months; six months are expected for this demo.' if coverage_issue else ('Statement period was extracted; month-level coverage could not be fully verified.' if periods else 'No statement period could be extracted.')),{'periods':periods,'observed_salary_credit_months':observed,'expected_months':6},.68 if periods else .2)
+  add('Payslip vs bank credits','Needs attention' if gap is not None and gap>.1 else ('Pass' if avgcredit and avg else 'Unable to verify'),(f"Average identified bank salary credit is ₹{avgcredit:,.0f} compared with payslip net average ₹{avg:,.0f}. Possible explanations include deductions, split pay or incomplete coverage." if avgcredit and avg else 'Salary credits could not be compared because readable payslip net salary or bank credit evidence was missing.'),{'credits':[{'document_id':d['id'],'document':d['file_name'],'field':'salary_credit','month':x['month'],'value':x['amount']} for d,x in credits],'payslip_sources':[{'document_id':d['id'],'document':d['file_name'],'field':'net_salary','value':f['net_salary']} for d,f in salaries],'average_credit':avgcredit,'average_net_salary':avg},.82 if avgcredit and avg else .2)
+  periods=[{'document_id':d['id'],'document':d['file_name'],'period':f.get('statement_period'),'start':f.get('statement_start'),'end':f.get('statement_end'),'month_count':f.get('statement_month_count')} for d,f in fields if f.get('statement_period')]
+  valid_periods=[x for x in periods if x['month_count']]
+  observed=sorted(set(x['month'] for d,x in credits)); coverage_issue=bool(valid_periods and (any(x['month_count']<6 for x in valid_periods) or len(observed)<6))
+  add('Bank statement coverage','Needs attention' if coverage_issue else ('Pass' if valid_periods and len(observed)>=6 else 'Unable to verify'),('Statement evidence shows '+str(len(observed))+' salary-credit months; six months are expected for this demo.' if coverage_issue else ('Statement period and six monthly salary credits were extracted.' if valid_periods and len(observed)>=6 else 'A readable statement start/end date or six-month salary-credit evidence was not available.')),{'periods':periods,'observed_salary_credit_months':observed,'expected_months':6},.68 if valid_periods else .2)
   duplicates=[{'document_id':d['id'],'file_name':d['file_name'],'sha256_prefix':d['file_hash'][:12]} for d in docs if c.execute('select count(*) from documents where file_hash=?',(d['file_hash'],)).fetchone()[0]>1]
   add('Duplicate file check','Needs attention' if duplicates else 'Pass','Matching SHA-256 file hashes indicate duplicate uploads.' if duplicates else 'No duplicate file hashes found in this application.',{'duplicates':duplicates},.99)
-  unreadable=[{'document_id':d['id'],'file_name':d['file_name'],'quality_status':d['quality_status']} for d,f in fields if d['quality_status']!='Readable']
-  add('Document readability','Needs attention' if unreadable else 'Pass','Some files need a clearer upload or OCR before their fields can be relied upon.' if unreadable else 'All submitted files supplied readable text for this run.',{'sources':unreadable or [{'document_id':d['id'],'file_name':d['file_name'],'quality_status':d['quality_status']} for d,f in fields]},.7 if unreadable else .86)
-  findings=[x for x in checks if x['result']=='Needs attention']; requests=set(missing)
+  unreadable=[{'document_id':d['id'],'file_name':d['file_name'],'quality_status':d['quality_status']} for d,f in fields if d['quality_status'] not in ('Readable','Duplicate')]
+  add('Document readability','Unable to verify' if unreadable else 'Pass','Some files need a clearer upload or OCR before their fields can be relied upon.' if unreadable else 'All submitted files supplied readable text for this run.',{'sources':unreadable or [{'document_id':d['id'],'file_name':d['file_name'],'quality_status':d['quality_status']} for d,f in fields]},.7 if unreadable else .86)
+  findings=[x for x in checks if x['result']=='Needs attention']; unresolved=[x for x in checks if x['result']=='Unable to verify']; requests=set(missing)
   if any(x['check_type']=='Payslip vs bank credits' and x['result']=='Needs attention' for x in findings): requests.add('Income clarification')
   if coverage_issue: requests.add('Complete bank statement coverage')
   requests.update('Re-upload clearer document: '+x['file_name'] for x in unreadable)
   for r in requests:
    if not c.execute("select 1 from requests where application_id=? and requested_document=? and status='Open'",(aid,r)).fetchone():c.execute('insert into requests values(?,?,?,?,?,?)',(uid(),aid,r,'Required evidence is missing or a cross-document difference needs clarification.', 'Open',now()))
-  if missing or findings:
-   reason='; '.join(x['check_type'] for x in findings) or 'Missing documents'
+  if missing or findings or unresolved:
+   reason='; '.join(x['check_type'] for x in findings+unresolved) or 'Missing documents'
    if not c.execute("select 1 from review_cases where application_id=? and status='Open'",(aid,)).fetchone():c.execute('insert into review_cases values(?,?,?,?,?,?,?)',(uid(),aid,reason,'Medium','Open',None,now()))
-  status='Incomplete' if missing else ('Needs clarification' if findings or c.execute("select 1 from review_cases where application_id=? and status='Open'",(aid,)).fetchone() else 'Verified')
+  decision=verification_decision(checks,missing)
+  status=decision['status']
   c.execute('update applications set status=? where id=?',(status,aid))
-  log(c,aid,'Orchestrator','Next action selected',('Applicant clarification and human review are required.' if findings or missing else 'Checks complete; case is ready for human review.'),status)
+  log(c,aid,'Orchestrator','Next action selected',decision['recommendation'],status)
   log(c,aid,'Report agent','Evidence report generated','Findings include source fields, confidence and suggested next action.')
-  return {'application_id':aid,'status':status,'checks':checks,'requests':[dict(x) for x in c.execute('select * from requests where application_id=?',(aid,))],'events':[dict(x) for x in c.execute('select * from events where application_id=? order by created_at',(aid,))]}
+  return {'application_id':aid,'status':status,'recommendation':decision['recommendation'],'checks':checks,'requests':[dict(x) for x in c.execute('select * from requests where application_id=?',(aid,))],'events':[dict(x) for x in c.execute('select * from events where application_id=? order by created_at',(aid,))]}
 
 def mask_sensitive(value,field=''):
  if isinstance(value,dict):
@@ -186,18 +347,34 @@ def owns_application(aid,user_id):
  with connect() as c:return bool(c.execute('select 1 from applications where id=? and owner_user_id=?',(aid,user_id)).fetchone())
 def visible_applications(user):
  scope,params=application_scope(user)
- with connect() as c:return [dict(row) for row in c.execute(f'select a.* from applications a where {scope} order by a.created_at desc',params)]
+ with connect() as c:
+  rows=[dict(row) for row in c.execute(f'select a.* from applications a where {scope} order by a.created_at desc',params)]
+  for row in rows:
+   decision=reconcile_application_decision(c,row['id'])
+   row.update(decision or {})
+  return rows
 def visible_review_cases(user):
  scope,params=application_scope(user)
  with connect() as c:return [dict(row) for row in c.execute(f"select r.*,a.applicant_name,a.loan_type from review_cases r join applications a on r.application_id=a.id where r.status='Open' and {scope} order by r.created_at desc",params)]
 def visible_reports(user):
  scope,params=application_scope(user)
- with connect() as c:return [dict(row) for row in c.execute(f'select a.id as application_id,a.applicant_name,a.loan_type,a.status,max(k.created_at) as generated_at,count(k.id) as check_count from applications a left join checks k on k.application_id=a.id where {scope} group by a.id order by coalesce(max(k.created_at),a.created_at) desc',params)]
+ with connect() as c:
+  rows=[dict(row) for row in c.execute(f'select a.id as application_id,a.applicant_name,a.loan_type,a.status,max(k.created_at) as generated_at,count(k.id) as check_count from applications a left join checks k on k.application_id=a.id where {scope} group by a.id order by coalesce(max(k.created_at),a.created_at) desc',params)]
+  for row in rows:
+   decision=reconcile_application_decision(c,row['application_id'])
+   row.update(decision or {})
+  return rows
 def application(aid,user_id=None):
  with connect() as c:
   a=c.execute('select * from applications where id=?'+(' and (owner_user_id=? or exists(select 1 from application_access x where x.application_id=applications.id and x.officer_user_id=?))' if user_id else ''),(aid,user_id,user_id) if user_id else (aid,)).fetchone()
   if not a:return None
-  x=dict(a); x['documents']=[{**dict(d),'extracted':mask_sensitive(json.loads(d['extracted_json']))} for d in c.execute('select * from documents where application_id=? order by uploaded_at',(aid,))]; x['checks']=[{**dict(d),'evidence':mask_sensitive(json.loads(d['evidence_json']))} for d in c.execute('select * from checks where application_id=? order by created_at',(aid,))]; x['events']=[dict(d) for d in c.execute('select * from events where application_id=? order by created_at',(aid,))]; x['requests']=[dict(d) for d in c.execute('select * from requests where application_id=?',(aid,))]; x['reviews']=[dict(d) for d in c.execute('select * from review_cases where application_id=?',(aid,))]; return x
+  decision=reconcile_application_decision(c,aid)
+  a=c.execute('select * from applications where id=?',(aid,)).fetchone()
+  x=dict(a); x.update(decision or {}); x['documents']=[{**dict(d),'extracted':mask_sensitive(json.loads(d['extracted_json']))} for d in c.execute('select * from documents where application_id=? order by uploaded_at',(aid,))]; x['checks']=[{**dict(d),'evidence':mask_sensitive(json.loads(d['evidence_json']))} for d in c.execute('select * from checks where application_id=? order by created_at',(aid,))]; x['events']=[dict(d) for d in c.execute('select * from events where application_id=? order by created_at',(aid,))]; x['requests']=[dict(d) for d in c.execute('select * from requests where application_id=?',(aid,))]; x['reviews']=[dict(d) for d in c.execute('select * from review_cases where application_id=?',(aid,))]
+  if user_id and a['owner_user_id']==user_id:
+   invite=c.execute('select code from application_invites where application_id=?',(aid,)).fetchone()
+   if invite and invite['code']:x['invitation_code']=invite['code']
+  return x
 def make_report_pdf(app):
  from io import BytesIO
  from xml.sax.saxutils import escape
@@ -210,7 +387,7 @@ def make_report_pdf(app):
  out=BytesIO(); doc=SimpleDocTemplate(out,pagesize=letter,rightMargin=.65*inch,leftMargin=.65*inch,topMargin=.65*inch,bottomMargin=.65*inch)
  styles=getSampleStyleSheet(); styles.add(ParagraphStyle(name='SmallMuted',parent=styles['BodyText'],fontSize=8,textColor=colors.HexColor('#64748b'),leading=11))
  story=[Paragraph('LoanDocVerify | Evidence report',styles['Title']),Paragraph('Synthetic demonstration data · For human review only',styles['SmallMuted']),Spacer(1,14)]
- info=[[Paragraph('<b>Applicant</b>',styles['BodyText']),escape(app['applicant_name']),Paragraph('<b>Application</b>',styles['BodyText']),escape(app['id'])],[Paragraph('<b>Loan type</b>',styles['BodyText']),escape(app['loan_type']),Paragraph('<b>Status</b>',styles['BodyText']),escape(app['status'])],[Paragraph('<b>Requested amount</b>',styles['BodyText']),f"INR {app['requested_amount']:,.0f}",Paragraph('<b>Monthly income declared</b>',styles['BodyText']),f"INR {app['declared_income']:,.0f}"]]
+ info=[[Paragraph('<b>Applicant</b>',styles['BodyText']),escape(app['applicant_name']),Paragraph('<b>Application</b>',styles['BodyText']),escape(app['id'])],[Paragraph('<b>Loan type</b>',styles['BodyText']),escape(app['loan_type']),Paragraph('<b>Status</b>',styles['BodyText']),escape(app['status'])],[Paragraph('<b>Requested amount</b>',styles['BodyText']),f"INR {app['requested_amount']:,.0f}",Paragraph('<b>Recommendation</b>',styles['BodyText']),escape(app.get('recommendation','Decision pending'))]]
  table=Table(info,colWidths=[1.1*inch,2.05*inch,1.3*inch,2.1*inch]); table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),colors.HexColor('#f3f6fa')),('BOX',(0,0),(-1,-1),.5,colors.HexColor('#dce4ef')),('INNERGRID',(0,0),(-1,-1),.3,colors.HexColor('#dce4ef')),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),7),('RIGHTPADDING',(0,0),(-1,-1),7),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)])); story += [table,Spacer(1,16),Paragraph('Documents reviewed',styles['Heading2'])]
  for d in app['documents']: story.append(Paragraph(f"• {escape(d['file_name'])} · {escape(d['document_type'])} · {escape(d['quality_status'])}",styles['BodyText']))
  story += [Spacer(1,10),Paragraph('Verification checks and evidence',styles['Heading2'])]
@@ -252,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
    self.send(visible_applications(self.user)); return
   if path=='/api/dashboard':
    rows=visible_applications(self.user); rev=visible_review_cases(self.user)
-   self.send({'applications':rows,'review_cases':rev,'metrics':{'total':len(rows),'processing':sum(x['status']=='Processing' for x in rows),'verified':sum(x['status']=='Verified' for x in rows),'review':len(rev),'incomplete':sum(x['status']=='Incomplete' for x in rows)}}); return
+   self.send({'applications':rows,'review_cases':rev,'metrics':{'total':len(rows),'processing':sum(x['status']=='Pending' for x in rows),'verified':sum(x['status']=='Verified' for x in rows),'review':len(rev),'incomplete':sum(x['status']=='Incomplete' for x in rows),'partial':sum(x['status']=='Partially verified' for x in rows),'failed':sum(x['status']=='Verification failed' for x in rows)}}); return
   if path=='/api/admin/review-cases':
    if self.user['role']!='officer':self.send({'error':'Loan officer access is required.'},403);return
    with connect() as c:
@@ -337,10 +514,9 @@ class Handler(BaseHTTPRequestHandler):
     if self.user['role']!='applicant':self.send({'error':'Only the applicant can invite a loan officer.'},403);return
     aid=share_match.group(1)
     if not owns_application(aid,self.user['id']):self.send({'error':'Application not found.'},404);return
-    code=secrets.token_hex(8).upper(); created=datetime.now(timezone.utc); expires=(created+timedelta(hours=24)).isoformat(timespec='seconds'); stamp=created.isoformat(timespec='seconds')
     with connect() as c:
-     c.execute('insert into application_invites(code_hash,application_id,applicant_user_id,expires_at,accepted_by,accepted_at,created_at) values(?,?,?,?,?,?,?)',(token_hash(code),aid,self.user['id'],expires,None,None,stamp))
-    self.send({'code':code,'expires_at':expires},201);return
+     invite=ensure_invitation(c,aid,self.user['id'])
+     self.send({'code':invite['code'],'expires_at':invite['expires_at']},200);return
    if path=='/api/application-invites/accept':
     if self.user['role']!='officer':self.send({'error':'Sign in with a loan officer account to accept an invitation.'},403);return
     code=re.sub(r'[\s-]','',str(self.jsonbody().get('code',''))).upper()
@@ -358,6 +534,7 @@ class Handler(BaseHTTPRequestHandler):
    data=self.jsonbody(); aid=uid()
    with connect() as c:
     c.execute('insert into applications(id,applicant_name,dob,phone,email,loan_type,requested_amount,declared_income,employer,employment_type,purpose,status,created_at,owner_user_id) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',(aid,data.get('applicant_name','').strip(),data.get('dob'),data.get('phone'),data.get('email'),data.get('loan_type','Personal Loan'),number(data.get('requested_amount')),number(data.get('declared_income')),data.get('employer'),data.get('employment_type'),data.get('purpose'),'Submitted',now(),self.user['id'])); log(c,aid,'Application service','Application created','Applicant submitted a new application.')
+    ensure_invitation(c,aid,self.user['id'])
    self.send(application(aid,self.user['id']),201);return
   m=re.fullmatch(r'/api/applications/([^/]+)/documents',path)
   if m:

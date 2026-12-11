@@ -1,0 +1,7 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Salary Slip Test Document
+Employee Name: Rohan Gupta
+Employer Name: Sunrise Foods
+Salary Month: February 2026
+Gross Salary: INR 85,000
+Net Salary: INR 73,000

@@ -1,0 +1,19 @@
+Full name: Thejas
+Date of birth: 1998-03-10
+Gender: Male
+Email address: thejas@example.test
+Mobile number: +91 90000 11006
+Residential address: 44 Sample Street, Bengaluru 560002
+Employment type: Salaried
+Employer name: Northstar Analytics Pvt Ltd
+Designation: Application Analyst
+Employment joining date: 2022-06-20
+Monthly gross salary: 88000
+Monthly net salary: 76000
+Declared monthly income: 76000
+Annual income: 912000
+Requested loan amount: 700000
+Loan tenure (months): 48
+Loan purpose: Home renovation
+PAN identifier: THEJA1234S
+Identity proof identifier: XXXX XXXX 1106

@@ -1,0 +1,11 @@
+Synthetic sample documents for Thejas
+
+1. PAN.pdf / PAN.txt
+2. Identity_Proof.pdf / Identity_Proof.txt
+3. Salary_Slip_1.pdf / Salary_Slip_1.txt
+4. Salary_Slip_2.pdf / Salary_Slip_2.txt
+5. Salary_Slip_3.pdf / Salary_Slip_3.txt
+6. Bank_Statement.pdf / Bank_Statement.txt
+7. Employment_Proof.pdf / Employment_Proof.txt
+
+All files are synthetic demonstration records and are not valid for real loan applications.

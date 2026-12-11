@@ -1,0 +1,16 @@
+Applicant: Varun Reddy
+Application ID: 6981a74d-5c14-4228-b91f-2341db85cd1c
+Invitation code: 4BED7E39CFA40816
+Actual status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Needs attention
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

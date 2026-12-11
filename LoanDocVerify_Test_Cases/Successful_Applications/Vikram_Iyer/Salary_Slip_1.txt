@@ -1,0 +1,7 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Salary Slip Test Document
+Employee Name: Vikram Iyer
+Employer Name: Greenfield Infra
+Salary Month: January 2026
+Gross Salary: INR 105,000
+Net Salary: INR 90,000

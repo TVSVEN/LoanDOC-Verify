@@ -1,0 +1,3 @@
+Expected status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+All applicable verification checks: Pass

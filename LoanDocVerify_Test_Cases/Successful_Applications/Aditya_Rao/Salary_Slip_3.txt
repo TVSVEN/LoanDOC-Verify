@@ -1,0 +1,7 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Salary Slip Test Document
+Employee Name: Aditya Rao
+Employer Name: Orion Retail Solutions
+Salary Month: March 2026
+Gross Salary: INR 145,000
+Net Salary: INR 124,000

@@ -1,0 +1,8 @@
+SYNTHETIC TEST DOCUMENT – NOT VALID FOR REAL LOAN APPLICATIONS
+Bank Statement Test Document
+Account Holder Name: Nikhil Joshi
+Bank Name: Synthetic Example Bank
+Statement Period: 01 January 2026 to 31 March 2026
+Salary Credit January 2026: INR 86,000
+Salary Credit February 2026: INR 86,000
+Salary Credit March 2026: INR 86,000

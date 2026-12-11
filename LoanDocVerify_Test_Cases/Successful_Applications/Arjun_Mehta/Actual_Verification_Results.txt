@@ -1,0 +1,16 @@
+Applicant: Arjun Mehta
+Application ID: ecb76fee-56fe-42b4-ac7a-74f7ff1f259b
+Invitation code: 70FF43FFA0D5ACA7
+Actual status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

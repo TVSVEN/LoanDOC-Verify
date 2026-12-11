@@ -1,0 +1,19 @@
+Full name: Karthik Sharma
+Date of birth: 1992-08-12
+Gender: Male
+Email address: karthik.sharma@example.test
+Mobile number: +91 90000 11001
+Residential address: 14 Lake View Road, Bengaluru 560001
+Employment type: Salaried
+Employer name: Northstar Analytics Pvt Ltd
+Designation: Senior Analyst
+Employment joining date: 2021-05-15
+Monthly gross salary: 95000
+Monthly net salary: 82000
+Declared monthly income: 82000
+Annual income: 984000
+Requested loan amount: 750000
+Loan tenure (months): 48
+Loan purpose: Home renovation
+PAN identifier: KARTS1234H
+Identity proof identifier: XXXX XXXX 1101

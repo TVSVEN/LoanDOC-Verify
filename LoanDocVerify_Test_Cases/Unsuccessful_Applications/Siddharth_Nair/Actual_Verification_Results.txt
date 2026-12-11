@@ -1,0 +1,16 @@
+Applicant: Siddharth Nair
+Application ID: 8cea0e6b-d3b0-4daa-bcf7-5e41ee73ecb2
+Invitation code: 9FB9CF2210EF135D
+Actual status: Verification failed
+Sandbox approval recommendation: Rejection or escalation according to lending policy
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Needs attention
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

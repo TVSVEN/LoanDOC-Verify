@@ -1,0 +1,19 @@
+Full name: Akash Patel
+Date of birth: 1994-06-24
+Gender: Male
+Email address: akash.patel@example.test
+Mobile number: +91 90000 12003
+Residential address: 3 Market Square, Ahmedabad 380001
+Employment type: Salaried
+Employer name: Silverline Consulting
+Designation: Business Analyst
+Employment joining date: 2020-07-13
+Monthly gross salary: 80000
+Monthly net salary: 70000
+Declared monthly income: 70000
+Annual income: 840000
+Requested loan amount: 700000
+Loan tenure (months): 48
+Loan purpose: Wedding expenses
+PAN identifier: AKASH0123T
+Identity proof identifier: XXXX XXXX 1203

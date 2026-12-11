@@ -1,0 +1,16 @@
+Applicant: Thejas
+Application ID: 342f24b5-2320-4e8c-84a0-9196d91b2345
+Invitation code: 52CD3A6395D32889
+Actual status: Verified
+Sandbox approval recommendation: Eligible for approval, subject to lending criteria
+Actual verification checks:
+- Required documents: Pass
+- PAN format: Pass
+- Identity name match: Pass
+- Date of birth match: Pass
+- Employer consistency: Pass
+- Declared vs payslip income: Pass
+- Payslip vs bank credits: Pass
+- Bank statement coverage: Pass
+- Duplicate file check: Pass
+- Document readability: Pass

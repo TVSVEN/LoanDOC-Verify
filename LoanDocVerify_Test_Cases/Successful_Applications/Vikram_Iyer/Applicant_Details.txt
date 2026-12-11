@@ -1,0 +1,19 @@
+Full name: Vikram Iyer
+Date of birth: 1993-01-08
+Gender: Male
+Email address: vikram.iyer@example.test
+Mobile number: +91 90000 11005
+Residential address: 9 Temple Street, Chennai 600001
+Employment type: Salaried
+Employer name: Greenfield Infra
+Designation: Project Coordinator
+Employment joining date: 2020-10-05
+Monthly gross salary: 105000
+Monthly net salary: 90000
+Declared monthly income: 90000
+Annual income: 1080000
+Requested loan amount: 900000
+Loan tenure (months): 48
+Loan purpose: Home purchase
+PAN identifier: VIKRI7890Y
+Identity proof identifier: XXXX XXXX 1105

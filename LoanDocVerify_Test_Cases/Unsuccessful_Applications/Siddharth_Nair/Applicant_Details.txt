@@ -1,0 +1,19 @@
+Full name: Siddharth Nair
+Date of birth: 1987-12-14
+Gender: Male
+Email address: siddharth.nair@example.test
+Mobile number: +91 90000 12002
+Residential address: 45 Coastline Road, Kochi 682001
+Employment type: Salaried
+Employer name: Harbor Logistics
+Designation: Finance Manager
+Employment joining date: 2017-03-27
+Monthly gross salary: 110000
+Monthly net salary: 82000
+Declared monthly income: 95000
+Annual income: 984000
+Requested loan amount: 1100000
+Loan tenure (months): 60
+Loan purpose: Debt consolidation
+PAN identifier: SIDDN6789J
+Identity proof identifier: XXXX XXXX 1202
